@@ -144,6 +144,9 @@ These were settled with the project's owner; don't reopen them unless asked.
 - The land's cards all fold straight back, away from the camera, and rise without turning. A cell's cards rise from
   the low to the tall; a landform (mountain, outcrop) rises back to front, the back on top when folded.
 - The sea's reflection is a real mirror of the world.
+- The open sea and every biome have their own light and grade (`render/biome-look.ts`, a table keyed by biome: a new
+  biome comes with its own look); the open sea's day keeps the water blue, and a coast's look comes in gradually as the
+  land closes round the ship.
 
 ## Done means
 

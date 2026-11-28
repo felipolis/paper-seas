@@ -9,7 +9,7 @@ src/
   main.ts            entry point
   app/               game wiring and frame loop
   config/            all tunables (palette, pop-up springs, ship, world, camera/lights/post), the sheet of every land
-                     sprite (flora.ts) and Blender model (models.ts), each biome's look, life and wind (biomes.ts)
+                     sprite (flora.ts) and Blender model (models.ts), each biome's tints, life and wind (biomes.ts)
   core/              seeded randomness (rng), math, input, events, grid keys, browser storage, bounded caches, value
                      noise, polylines and the contour tracer (marching squares) the land, the prints and the chart share
   popup/             pop-up physics (springs), hinge groups, card meshes
@@ -187,10 +187,14 @@ What the world does and how, every size measured against the captain:
   the frame), a lantern on the captain, a night blur (16 px, less toward the camera) and calmer paper mottle, and lamp
   pools: warm light on the page and the paper round the six lit lamps (lantern posts, campfires) nearest the captain,
   with no real light. The clock eases from the day look into the night look over an hour and a half round dusk (and
-  back round dawn); T runs it through that fade in 1.6 s, to night or back to day. Each biome has its own pair of looks,
-  a biome grade blended by the biomes round the captain: the meadow a blossom look (peach and lilac), the pine woods a
-  pinewood look (a weak warm sun through the canopy, teal, misty); each is laid over the plain look as a change to it,
-  the haze's amount staying the plain look's.
+  back round dawn); T runs it through that fade in 1.6 s, to night or back to day. The open sea and every biome have
+  their own pair of looks (a rule: the grade table is keyed by biome): the open sea a clear, cool day that keeps the
+  water blue (a warm sun turns the pale blue page teal-green) and the plain night, the jungle a warm humid green under
+  a soft canopy light, the rocks a cool clear crisp light, the beach a white-hot sun with a dusty rose fill, the meadow
+  a blossom look (peach and lilac), the pine woods a pinewood look (a weak warm sun through the canopy, teal, misty).
+  They are blended by what lies round the ship or the captain, the water counting as the sea's look, so by a coast the
+  land's look comes in as far as the land lies round her (two rings of samples, 3 and 6 away); each is laid over the
+  plain look as a change to it, the haze's amount staying the plain look's.
 - **Life** (`life/`, `world/critters.ts`): densities set per biome (the meadow, the pine woods, the jungle and rocks,
   and sand each have their own): falling leaves in five autumn colours and blossom petals that settle and fade, drifting
   dust, butterflies with hinged wings (gathering over the flowers: one with a flower near its home takes its home over

@@ -1,19 +1,20 @@
 /**
- * Per-biome light and grade: each biome lights and grades the page its own way, by day and by night, blended by the
- * biomes round the ship or the captain (smoothed in time). The heartland keeps the plain look; the blossom is peach
- * and lilac, the pinewood a weak warm sun through the canopy, teal and misty.
+ * Per-biome light and grade: the open sea and every biome light and grade the page their own way, by day and by night
+ * (a rule: the table is keyed by biome, so a new biome cannot come without its look), blended by the looks round the
+ * ship or the captain (smoothed in time). The open sea is a clear, cool light that keeps the water blue (a warm sun
+ * over the pale blue page turns it teal-green), its night the plain night; the jungle is a warm, humid green under a
+ * soft canopy light; the rocks a cool, clear, crisp light; the beach a white-hot sun with a dusty rose fill; the meadow
+ * peach and lilac (the blossom); the pine woods a weak warm sun through the canopy, teal and misty.
  *
  * The biome tables are written against a base look of their own, not our plain look (config/view.ts), so a biome is
  * applied as the change it makes to that base look, applied to ours: colours scaled channel by channel (linear),
  * intensities, exposure, sizes and distances scaled, contrast and saturation shifted. The haze's amount stays ours.
- * Each biome takes the look config/biomes.ts gives it (the meadow the blossom, the pine woods the pinewood); the
- * heartland and the open sea keep the plain look. render/day-night.ts and render/post.ts read the two looks.
+ * render/day-night.ts and render/post.ts read the two looks.
  */
 import * as THREE from 'three';
 import { LIGHTS, NIGHT, PAPER, POST } from '../config/view';
 import { clamp } from '../core/math';
-import type { LandField } from '../world/land';
-import { BIOME } from '../config/biomes';
+import { BIOMES, type Biome, type LandField } from '../world/land';
 
 /** The terms of the look a biome changes. */
 export interface Look {
@@ -107,9 +108,86 @@ const BASE_NIGHT: LookSpec = {
   split: 0.02,
 };
 
-/** The biome tables, the blossom and the pinewood; a night entry overrides the base look's night. */
-const BASE_GRADE: Record<'blossom' | 'pinewood', { day: Partial2<LookSpec>; night: Partial2<LookSpec> }> = {
-  blossom: {
+/** What has a look of its own: the open sea and each biome. */
+type Grade = 'sea' | Biome;
+
+/** Each grade's table; a night entry overrides the base look's night. */
+const BASE_GRADE: Record<Grade, { day: Partial2<LookSpec>; night: Partial2<LookSpec> }> = {
+  sea: {
+    day: {
+      key: { color: '#ffe6c4' },
+      fill: { color: '#d0dcec' },
+      hemi: { sky: '#e6f0ff', ground: '#8aa0b0' },
+      leak: '#5a6a7c',
+      fade: { color: '#9cb0b8' },
+      background: '#8aa4b0',
+      tint: [1.0, 0.98, 1.06],
+      shadowTint: '#1a2638',
+      aoTint: '#3a4a5a',
+    },
+    night: {},
+  },
+  jungle: {
+    day: {
+      key: { color: '#ffe2a8', intensity: 2.7 },
+      fill: { color: '#c2d29a', intensity: 1.0 },
+      hemi: { sky: '#f2efc4', ground: '#86905a', intensity: 0.52 },
+      gobo: { key: 0.14, tint: 0.06 },
+      lightSize: 0.34,
+      leak: '#646c34',
+      fade: { color: '#98985e', start: 5.8, end: 12.5 },
+      background: '#8c8e5c',
+      exposure: 0.8,
+      contrast: 1.06,
+      saturation: 0.98,
+      tint: [1.02, 1.0, 0.95],
+      shadowTint: '#1c2a10',
+      aoTint: '#3a4a20',
+      greenPull: 0.5,
+      vignette: 0.12,
+    },
+    night: { fade: { color: '#06141e' }, background: '#061218', saturation: 0.72 },
+  },
+  rocky: {
+    day: {
+      key: { color: '#fff4e4', intensity: 3.0 },
+      fill: { color: '#b8c4d4', intensity: 1.0 },
+      hemi: { sky: '#e8ecf0', ground: '#9a9488', intensity: 0.45 },
+      gobo: { key: 0.12, tint: 0.04 },
+      lightSize: 0.24,
+      leak: '#6a6870',
+      fade: { color: '#9a9ca0', start: 7.0, end: 14.5 },
+      background: '#90928e',
+      exposure: 0.78,
+      contrast: 1.16,
+      saturation: 0.86,
+      tint: [1.0, 0.99, 1.0],
+      shadowTint: '#1a1e2a',
+      aoTint: '#3c3c44',
+      split: 0.02,
+    },
+    night: { fade: { color: '#080e26' }, background: '#070b22', saturation: 0.7 },
+  },
+  beach: {
+    day: {
+      key: { color: '#fff0d2', intensity: 3.3 },
+      fill: { color: '#e0c0b4', intensity: 0.95 },
+      hemi: { sky: '#ffeccc', ground: '#c8a080', intensity: 0.5 },
+      gobo: { key: 0.15, tint: 0.08 },
+      lightSize: 0.28,
+      leak: '#8c6a5c',
+      fade: { color: '#c0a070', start: 7.0, end: 14.0 },
+      background: '#b4905e',
+      exposure: 0.75,
+      contrast: 1.1,
+      saturation: 1.0,
+      tint: [1.02, 0.975, 0.95],
+      shadowTint: '#2c1a24',
+      aoTint: '#5a3a30',
+    },
+    night: { fade: { color: '#0c0c2c' }, background: '#0a0a28' },
+  },
+  meadow: {
     day: {
       key: { color: '#ffe6cc', intensity: 2.9 },
       fill: { color: '#c9b9da', intensity: 1.15 },
@@ -130,7 +208,7 @@ const BASE_GRADE: Record<'blossom' | 'pinewood', { day: Partial2<LookSpec>; nigh
     },
     night: { fade: { color: '#0b0d2e' }, background: '#0a0b28', saturation: 0.68 },
   },
-  pinewood: {
+  pine: {
     day: {
       key: { color: '#f8e2b6', intensity: 2.8 },
       fill: { color: '#62857f', intensity: 1.05 },
@@ -163,10 +241,19 @@ const BASE_GRADE: Record<'blossom' | 'pinewood', { day: Partial2<LookSpec>; nigh
   },
 };
 
-/** The looks blended: the plain one first, then the biomes'. */
-const GRADES = [null, 'blossom', 'pinewood'] as const;
-/** Where the biomes are read: the ship's or the captain's point (counted twice) and eight round it this far away. */
-const SAMPLE_RADIUS = 3;
+/** The looks blended: the open sea's first (the look before any land is near), then each biome's. */
+const GRADES: ReadonlyArray<Grade> = ['sea', ...BIOMES];
+const SEA = GRADES.indexOf('sea');
+/**
+ * Where the looks are read: the ship's or the captain's point (FOCUS_WEIGHT) and RING_POINTS round it on each of these
+ * rings (each once), so the land's look grows from nothing when the coast is the outer ring's distance away to all of
+ * it when every sample is ashore.
+ */
+const SAMPLE_RINGS = [3, 6];
+const FOCUS_WEIGHT = 2;
+const RING_POINTS = 8;
+/** The weight of all the samples. */
+const SAMPLE_WEIGHT = FOCUS_WEIGHT + RING_POINTS * SAMPLE_RINGS.length;
 /** How fast the blend follows (1 - exp(-dt * 2.2)), and its quantum (standing still rewrites none). */
 const FOLLOW = 2.2;
 const QUANTUM = 512;
@@ -266,9 +353,9 @@ function inBiome(ours: LookSpec, base: LookSpec, g: Partial2<LookSpec>): Look {
 }
 
 /** The look of each grade (GRADES order), by day and by night (a night keeps its biome's day depth of field). */
-const DAY_LOOKS = GRADES.map((g) => inBiome(OUR_DAY, BASE_DAY, g ? BASE_GRADE[g].day : {}));
+const DAY_LOOKS = GRADES.map((g) => inBiome(OUR_DAY, BASE_DAY, BASE_GRADE[g].day));
 const NIGHT_LOOKS = GRADES.map((g, i) => {
-  const look = inBiome(OUR_NIGHT, BASE_NIGHT, g ? BASE_GRADE[g].night : {});
+  const look = inBiome(OUR_NIGHT, BASE_NIGHT, BASE_GRADE[g].night);
   look.focusBand = DAY_LOOKS[i].focusBand;
   look.farGain = DAY_LOOKS[i].farGain;
   return look;
@@ -332,8 +419,8 @@ export class BiomeLook {
   private placed = false;
 
   constructor() {
-    this.smooth[0] = 1;
-    this.weights[0] = 1;
+    this.smooth[SEA] = 1;
+    this.weights[SEA] = 1;
     blendLooks(this.day, DAY_LOOKS, this.weights);
     blendLooks(this.night, NIGHT_LOOKS, this.weights);
   }
@@ -342,14 +429,12 @@ export class BiomeLook {
   update(dt: number, land: LandField, x: number, z: number): void {
     const t = this.target;
     t.fill(0);
-    this.count(land, x, z, 2);
-    for (let i = 0; i < 8; i++) this.count(land, x + Math.cos((i * Math.PI) / 4) * SAMPLE_RADIUS, z + Math.sin((i * Math.PI) / 4) * SAMPLE_RADIUS, 1);
-    // (out at sea, or with no land round it: the plain look)
-    let sum = 0;
-    for (let b = 0; b < GRADES.length; b++) sum += t[b];
-    if (sum === 0) {
-      t[0] = 1;
-      sum = 1;
+    this.count(land, x, z, FOCUS_WEIGHT);
+    for (const r of SAMPLE_RINGS) {
+      for (let i = 0; i < RING_POINTS; i++) {
+        const a = (i * 2 * Math.PI) / RING_POINTS;
+        this.count(land, x + Math.cos(a) * r, z + Math.sin(a) * r, 1);
+      }
     }
     const k = !this.placed || dt <= 0 ? 1 : 1 - Math.exp(-dt * FOLLOW);
     this.placed = true;
@@ -357,12 +442,12 @@ export class BiomeLook {
     let wsum = 0;
     const w = this.next;
     for (let b = 0; b < GRADES.length; b++) {
-      this.smooth[b] += (t[b] / sum - this.smooth[b]) * k;
+      this.smooth[b] += (t[b] / SAMPLE_WEIGHT - this.smooth[b]) * k;
       w[b] = Math.round(this.smooth[b] * QUANTUM) / QUANTUM;
       wsum += w[b];
     }
     for (let b = 0; b < GRADES.length; b++) {
-      w[b] = wsum > 0 ? w[b] / wsum : +(b === 0);
+      w[b] /= wsum;
       if (Math.abs(w[b] - this.weights[b]) > 1e-4) changed = true;
     }
     if (!changed) return;
@@ -372,11 +457,17 @@ export class BiomeLook {
     this.version++;
   }
 
-  /** Adds weight to the target of the look of the biome at (px, pz), when that point is on the land. */
+  /**
+   * Adds weight to the target of the look at (px, pz): the open sea's on the water, so by a coast the land's look comes
+   * in only as far as the land lies round the ship, and grows as she closes with it; the beach's on the strip of sand
+   * along the coast, the biome inland of it beyond.
+   */
   private count(land: LandField, px: number, pz: number, weight: number): void {
-    if (land.distance(px, pz) >= 0) return;
-    // (the heartland look is the plain one)
-    const look = BIOME[land.biomeInland(px, pz)].look;
-    this.target[look === 'heartland' ? 0 : GRADES.indexOf(look)] += weight;
+    const d = land.distance(px, pz);
+    if (d >= 0) {
+      this.target[SEA] += weight;
+      return;
+    }
+    this.target[GRADES.indexOf(land.biome(px, pz, d))] += weight;
   }
 }
