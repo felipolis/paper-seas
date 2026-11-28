@@ -14,16 +14,16 @@ import { fileURLToPath } from 'node:url';
 const SEED = 865510;
 const out = join(dirname(fileURLToPath(import.meta.url)), '../../docs/media');
 const SCENES = [
-  { name: 'hero', mode: 'ship', at: [-55, -82], dist: 19, hour: 16.5 },
-  { name: 'market', mode: 'walk', at: [-47.8, -382.1], dist: 14, hour: 11 },
-  { name: 'pine-stream', mode: 'walk', at: [117.5, 93], dist: 13, hour: 11 },
-  { name: 'meadow', mode: 'walk', at: [-60, -122], dist: 13, hour: 10 },
-  { name: 'jungle', mode: 'walk', at: [-89, -116], dist: 13, hour: 9.5 },
-  { name: 'night', mode: 'walk', at: [-49, -70], dist: 13, hour: 22 },
-  { name: 'port', mode: 'ship', at: [-115.7, 10.4], dist: 16, hour: 15 },
+  { name: 'hero', mode: 'ship', at: [40.5, 157.5], dist: 17, hour: 16.5 },
+  { name: 'market', mode: 'walk', at: [115.4, 207.4], dist: 14, hour: 11 },
+  { name: 'pine-stream', mode: 'walk', at: [294.1, -20.3], dist: 13, hour: 11 },
+  { name: 'meadow', mode: 'walk', at: [95, 158.1], dist: 13, hour: 10 },
+  { name: 'jungle', mode: 'walk', at: [63.3, 133.6], dist: 13, hour: 9.5 },
+  { name: 'night', mode: 'walk', at: [115.6, 97.5], dist: 13, hour: 22 },
+  { name: 'port', mode: 'walk', at: [-120.5, 102.5], dist: 16, hour: 15 },
   // (the chart: a round sailed first, so it has lands to show)
-  { name: 'chart', mode: 'ship', at: [-55, -82], dist: 19, hour: 11, ui: 'chart', tour: [[-44, -60], [-30, -95], [-61, -133], [-99, -124], [-89, -116], [-131, 9], [-115, 10], [-70, -30], [-20, -60], [-55, -82]] },
-  { name: 'shipyard', mode: 'ship', at: [-55, -82], dist: 19, hour: 11, ui: 'shipyard' },
+  { name: 'chart', mode: 'ship', at: [40.5, 157.5], dist: 19, hour: 11, ui: 'chart', tour: [[41, 157], [20, 130], [63, 134], [95, 158], [115, 97], [115, 207], [60, 190], [30, 175], [41, 157]] },
+  { name: 'shipyard', mode: 'ship', at: [40.5, 157.5], dist: 19, hour: 11, ui: 'shipyard' },
 ];
 const only = process.argv.slice(2);
 

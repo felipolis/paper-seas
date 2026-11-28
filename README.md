@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/media/hero.jpg" alt="A paper galleon moored at a wooden pier by a lighthouse, a cottage and a pine wood, waves of cut paper on a teal sea" width="100%">
+  <img src="docs/media/hero.jpg" alt="A paper galleon off a sandy shore by a pier, a striped lighthouse, a chapel, a cottage and a pine wood, waves of cut paper on a blue sea" width="100%">
 </p>
 
 The whole world is a pop-up book. Islands, villages, forests and the waves themselves fold up out of the page as your
@@ -32,24 +32,24 @@ and watch the lanterns come on in the windows when night falls.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/media/market.jpg" alt="The captain at a crossroads in a village of timbered cottages, a windmill, a barn and a market stall"></td>
-    <td width="50%"><img src="docs/media/pine-stream.jpg" alt="A stream winding through a pine wood, ducks and a heron on it, mushrooms and stumps among the trees"></td>
+    <td width="50%"><img src="docs/media/market.jpg" alt="The captain at a crossroads in a village of timbered cottages, a windmill and a market stall, the ship moored by the shore"></td>
+    <td width="50%"><img src="docs/media/pine-stream.jpg" alt="A river winding through a pine wood under a wooden footbridge, ducks on the water and rabbits among the trees"></td>
   </tr>
   <tr>
     <td><b>Villages</b> fold up with their lanes, wells, stalls, windmills and animals, each one laid out by the seed.</td>
     <td><b>Rivers</b> wind a long way across the land from spring to spring, through woods that change colour with the biome, with footbridges to cross them.</td>
   </tr>
   <tr>
-    <td><img src="docs/media/night.jpg" alt="Two cottages at night, their windows lit warm yellow, the ship moored behind them on a dark blue sea"></td>
-    <td><img src="docs/media/meadow.jpg" alt="The captain standing before a pile of tall paper rocks in a meadow of blossom trees, bushes, hives and a pig"></td>
+    <td><img src="docs/media/night.jpg" alt="Cottages, a chapel and a windmill at night, their windows lit warm yellow, the ship moored by the shore on a dark blue sea"></td>
+    <td><img src="docs/media/meadow.jpg" alt="The captain in a meadow of blossom trees, flowering bushes, beehives and hens"></td>
   </tr>
   <tr>
     <td><b>Day turns to night</b> on its own clock, and every window and lantern lights up.</td>
     <td><b>Meadows</b> in blossom, with rocks to walk round and animals that wander off when you come close.</td>
   </tr>
   <tr>
-    <td><img src="docs/media/jungle.jpg" alt="A dense jungle of palms and broadleaf trees with flowering bushes and mossy rocks"></td>
-    <td><img src="docs/media/port.jpg" alt="The galleon beside a pier on a tropical coast with stilt huts, a well, a stall and palms"></td>
+    <td><img src="docs/media/jungle.jpg" alt="A dense jungle of palms and broadleaf trees with flowering bushes"></td>
+    <td><img src="docs/media/port.jpg" alt="The galleon off a tropical coast with two piers, stilt huts, a stall and palms"></td>
   </tr>
   <tr>
     <td><b>Jungles</b> thick with palms and broadleaf trees, home to monkeys, parrots and toucans.</td>
