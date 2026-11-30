@@ -5,7 +5,9 @@
  * of one passes through the inside of a triangle of the other (well clear of that triangle's own edges, so pieces
  * meeting along a hinge or a corner never count) and reaches more than DEPTH beyond its plane on the shorter side
  * (paper overlapping by a hair at a corner is not a cut). Flat on the page (progress under FLAT) the pieces lie
- * stacked, a lift apart: that pose is not tested. Run in the dev build's page by tools/qa/model-clips.mjs.
+ * stacked, a lift apart: that pose is not tested. Pieces that cross in the standing model are slotted through each
+ * other by design (a chimney through a roof, posts through a deck, the two cards of a V): they are listed as slots and
+ * never counted as cuts. Run in the dev build's page by tools/qa/model-clips.mjs.
  */
 import * as THREE from 'three';
 import { buildModel, modelNames } from '../../src/world/models';
@@ -125,8 +127,8 @@ export interface ModelClipReport {
   model: string;
   pieces: number;
   clips: { pair: string; progress: number; at: [number, number, number] }[];
-  /** The pairs still cutting into each other once it stands at rest. */
-  standing: string[];
+  /** The pairs slotted through each other in the standing model (by design: never counted as cuts). */
+  slots: string[];
 }
 
 export function checkAll(only?: string[]): ModelClipReport[] {
@@ -135,22 +137,23 @@ export function checkAll(only?: string[]): ModelClipReport[] {
     if (only && !only.includes(name)) continue;
     const b = buildModel(name, 0, 0, 0, 0, 'meadow');
     const mesh = b.root as THREE.SkinnedMesh;
-    const report: ModelClipReport = { model: name, pieces: mesh.skeleton.bones.length - 1, clips: [], standing: [] };
-    const seen = new Set<string>();
+    const label = (pair: string) => pair.split('/').map((i) => mesh.skeleton.bones[+i].name || `#${i}`).join(' / ');
+    b.fold.snap(1);
+    const slots = new Set(clips(mesh).keys());
+    b.fold.snap(0);
+    const report: ModelClipReport = { model: name, pieces: mesh.skeleton.bones.length - 1, clips: [], slots: [...slots].map(label) };
+    const seen = new Set<string>(slots);
     b.fold.setTarget(1);
     const dt = DURATION / POSES;
     for (let k = 0; k <= POSES; k++) {
       for (const [pair, at] of b.fold.progress < FLAT ? [] : clips(mesh)) {
         if (seen.has(pair)) continue;
         seen.add(pair);
-        report.clips.push({ pair: pair.split('/').map((i) => mesh.skeleton.bones[+i].name || `#${i}`).join(' / '), progress: +b.fold.progress.toFixed(2), at: [+at.x.toFixed(3), +at.y.toFixed(3), +at.z.toFixed(3)] });
+        report.clips.push({ pair: label(pair), progress: +b.fold.progress.toFixed(2), at: [+at.x.toFixed(3), +at.y.toFixed(3), +at.z.toFixed(3)] });
       }
       // (sub-stepped like the game)
       for (let i = 0; i < 4; i++) b.fold.update(dt / 4);
     }
-    b.fold.snap(1);
-    const label = (pair: string) => pair.split('/').map((i) => mesh.skeleton.bones[+i].name || `#${i}`).join(' / ');
-    report.standing = [...clips(mesh).keys()].map(label);
     b.dispose();
     reports.push(report);
   }

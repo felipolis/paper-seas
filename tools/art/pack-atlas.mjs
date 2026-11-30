@@ -11,13 +11,19 @@
 //                       gable { wallL, wallR, eave, apex } in 0..1 of the face (x from the left, y from the bottom):
 //                       the wall's vertical edges, the height where the gable starts and the apex height; every
 //                       face also has spans { top, bottom }: [left, right] of its print near the top and bottom;
-//                       a cut-out face (CUT_OUT) has outline: its print's traced outline (tools/art/outline.mjs)
-//   patches[name]       rect of a plain swatch (kraft back, card core, wood) for unprinted surfaces
+//                       a cut-out face (CUT_OUT) has outline: its print's traced outline (tools/art/outline.mjs); every
+//                       face has line: the depth of the dark cut line printed inside its edge, in atlas px (0 for a
+//                       painted or trimmed one; build_models.py prints a card from just inside it: its edges are folds
+//                       and corners)
+//   patches[name]       rect of a plain swatch (kraft back, card core, wood) for unprinted surfaces, and one per face
+//                       and per plain swatch a card is printed with, `<name>:edge`, of the colour its card's side
+//                       takes: its mean shaded as a card's is (src/art/card-edge.ts)
 import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launch } from '../browser.mjs';
 import { OUTLINE_GRID, alphaGrid, traceOutline } from './outline.mjs';
+import { EDGE_SHADE, PRINT_MEAN, edgeTone, printMean } from '../../src/art/card-edge.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const facesDir = join(root, 'assets-src/models/faces');
@@ -26,29 +32,39 @@ const PAD = 8;
 const PATCHES = {
   kraft: '#d8bf94', core: '#a8957c', wood: '#6a4428', stone: '#8f877a',
 };
+// the plain swatches a card is printed with (tools/blender/build_models.py: the fort's stone deck, the stilt hut's
+// posts and floor): each has a side colour too
+const PATCH_CARDS = ['stone', 'wood'];
 
 // printed swatches shared with the ship (public/models/tex) that the models print too
 const EXTRA = { 'pier-plank': 'public/models/tex/plank-oak.png' };
 // faces printed as a darker copy of another (name: [face, brightness]): the bridge's outer side card
 const DERIVED = { 'pier-plank-dark': ['pier-plank', 0.8] };
+// how deep the dark cut line every generated print carries runs in from its cut (px of a sheet at Flow's 2K)
+const CUT_LINE = 10;
+// the faces cut from generated sheets, which carry that line (the mountains' domes and stones are painted:
+// paint-domes.mjs; a swatch is trimmed of its line when it is cut: tools/art/ship-sheets.json)
+const SHEET_FACES = new Set(JSON.parse(readFileSync(join(root, 'tools/art/model-sheets.json'), 'utf8')).sheets.flatMap((s) => s.names).filter(Boolean));
 // faces whose card is cut to the print's own outline (tools/art/outline.mjs), not to a rectangle or measured spans
 const CUT_OUT = ['cottage-chimney', 'tavern-sign'];
 const sources = [
-  ...readdirSync(facesDir).filter((f) => f.endsWith('.png')).map((f) => ({ name: f.replace(/\.png$/, ''), file: join(facesDir, f) })),
-  ...Object.entries(EXTRA).map(([name, file]) => ({ name, file: join(root, file) })),
-].map(({ name, file }) => ({ name, url: `data:image/png;base64,${readFileSync(file).toString('base64')}` }));
+  ...readdirSync(facesDir).filter((f) => f.endsWith('.png')).map((f) => f.replace(/\.png$/, '')).map((name) => ({ name, file: join(facesDir, `${name}.png`), lined: SHEET_FACES.has(name) })),
+  ...Object.entries(EXTRA).map(([name, file]) => ({ name, file: join(root, file), lined: false })),
+].map(({ name, file, lined }) => ({ name, url: `data:image/png;base64,${readFileSync(file).toString('base64')}`, lined }));
 const faces = [...sources, ...Object.entries(DERIVED).map(([name, [from, shade]]) => ({ name, url: sources.find((f) => f.name === from).url, shade }))];
 
 const browser = await launch();
 const page = await browser.newPage();
 await page.setContent('<html><body></body></html>');
 await page.addScriptTag({ content: alphaGrid.toString() });
-const result = await page.evaluate(async ({ faces, SIZE, PAD, PATCHES, CUT_OUT, OUTLINE_GRID }) => {
+await page.addScriptTag({ content: edgeTone.toString() });
+await page.addScriptTag({ content: printMean.toString() });
+const result = await page.evaluate(async ({ faces, SIZE, PAD, PATCHES, CUT_OUT, OUTLINE_GRID, EDGE_SHADE, PRINT_MEAN, PATCH_CARDS, CUT_LINE }) => {
   const imgs = await Promise.all(faces.map(async (f) => {
     const i = new Image();
     i.src = f.url;
     await i.decode();
-    if (!f.shade) return { name: f.name, img: i, w: i.width, h: i.height };
+    if (!f.shade) return { name: f.name, img: i, w: i.width, h: i.height, lined: f.lined };
     const d = document.createElement('canvas');
     d.width = i.width;
     d.height = i.height;
@@ -57,10 +73,30 @@ const result = await page.evaluate(async ({ faces, SIZE, PAD, PATCHES, CUT_OUT, 
     dc.drawImage(i, 0, 0);
     return { name: f.name, img: d, w: i.width, h: i.height };
   }));
+  // each face's side colour, measured and shaded as a card's is (src/art/card-edge.ts, as popup/card.ts uses it)
+  const fills = { ...PATCHES };
+  for (const f of imgs) {
+    const s = Math.min(1, PRINT_MEAN.size / Math.max(f.w, f.h));
+    const m = document.createElement('canvas');
+    m.width = Math.max(1, Math.round(f.w * s));
+    m.height = Math.max(1, Math.round(f.h * s));
+    const mc = m.getContext('2d', { willReadFrequently: true });
+    mc.drawImage(f.img, 0, 0, m.width, m.height);
+    const mean = printMean(mc.getImageData(0, 0, m.width, m.height).data, PRINT_MEAN.opaque);
+    if (!mean) throw new Error(`face ${f.name} has no opaque pixels`);
+    const side = edgeTone(mean, EDGE_SHADE);
+    fills[`${f.name}:edge`] = `rgb(${side.map((v) => Math.round(v * 255)).join(',')})`;
+  }
+  // (and so has a plain swatch a card is printed with)
+  for (const name of PATCH_CARDS) {
+    const hex = PATCHES[name];
+    const side = edgeTone([1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255), EDGE_SHADE);
+    fills[`${name}:edge`] = `rgb(${side.map((v) => Math.round(v * 255)).join(',')})`;
+  }
   // shelf packing, tallest first; the faces are drawn as large as the atlas allows (scaled down only as far as needed:
   // every measure taken from a face is a share of it, so the build does not depend on its size in pixels)
   const pack = (scale) => {
-    const items = [...imgs.map((f) => ({ ...f, w: Math.round(f.w * scale), h: Math.round(f.h * scale) })), ...Object.keys(PATCHES).map((name) => ({ name, patch: true, w: 32, h: 32 }))];
+    const items = [...imgs.map((f) => ({ ...f, w: Math.round(f.w * scale), h: Math.round(f.h * scale) })), ...Object.keys(fills).map((name) => ({ name, patch: true, w: 32, h: 32 }))];
     items.sort((a, b) => b.h - a.h);
     let x = PAD;
     let y = PAD;
@@ -100,7 +136,7 @@ const result = await page.evaluate(async ({ faces, SIZE, PAD, PATCHES, CUT_OUT, 
   const out = { size: [SIZE, SIZE], faces: {}, patches: {} };
   for (const it of items) {
     if (it.patch) {
-      ctx.fillStyle = PATCHES[it.name];
+      ctx.fillStyle = fills[it.name];
       ctx.fillRect(it.x - PAD / 2, it.y - PAD / 2, it.w + PAD, it.h + PAD);
       out.patches[it.name] = [it.x, it.y, it.w, it.h];
       continue;
@@ -125,7 +161,7 @@ const result = await page.evaluate(async ({ faces, SIZE, PAD, PATCHES, CUT_OUT, 
     // colour by giving transparent pixels alpha 1 (invisible at alphaTest 0.5, but their colour is kept by the PNG)
     for (let i = 0; i < bleed.data.length; i += 4) if (bleed.data[i + 3] === 0) bleed.data[i + 3] = 1;
     ctx.putImageData(bleed, it.x - PAD, it.y - PAD);
-    const face = { rect: [it.x, it.y, it.w, it.h] };
+    const face = { rect: [it.x, it.y, it.w, it.h], line: it.lined ? +(CUT_LINE * scale).toFixed(2) : 0 };
     face.spans = measureSpans(alpha, t.width, it.w, it.h, PAD);
     if (it.name.endsWith('-front')) face.gable = measureGable(alpha, t.width, it.w, it.h, PAD);
     if (CUT_OUT.includes(it.name)) face.alphaGrid = alphaGrid(it.img, it.w, it.h, OUTLINE_GRID);
@@ -225,7 +261,7 @@ const result = await page.evaluate(async ({ faces, SIZE, PAD, PATCHES, CUT_OUT, 
     }
     return { wallL: wl / w, wallR: wr / w, eave: 1 - eave / h, apex: 1 - apex / h };
   }
-}, { faces, SIZE, PAD, PATCHES, CUT_OUT, OUTLINE_GRID });
+}, { faces, SIZE, PAD, PATCHES, CUT_OUT, OUTLINE_GRID, EDGE_SHADE, PRINT_MEAN, PATCH_CARDS, CUT_LINE });
 await browser.close();
 
 mkdirSync(join(root, 'public/models'), { recursive: true });

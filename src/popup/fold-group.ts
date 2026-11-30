@@ -31,6 +31,8 @@ export interface HingeOptions extends FlapTuning {
    * off another card it would otherwise lie on at the same height.
    */
   stack?: THREE.Vector3;
+  /** A piece of a construction: it holds square, knocking back off upright instead of passing it (spring.ts). */
+  stop?: boolean;
 }
 
 interface Hinge {
@@ -67,6 +69,7 @@ export class FoldGroup {
   /** Registers `node` as a hinge. Call while the node is in its upright rest pose (and after its parent's hinge). */
   add(node: THREE.Object3D, options: HingeOptions): void {
     const flap = new Flap(flapConstants(options));
+    flap.stop = options.stop ?? false;
     let delay = clamp(options.delay ?? 0, 0, 1) * this.staggerSpan;
     const parent = options.parent && this.hinges.find((h) => h.node === options.parent);
     if (parent) {

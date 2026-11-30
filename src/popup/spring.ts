@@ -11,6 +11,9 @@
  *   NESTED  p'' = clamp(kN (p_parent - p) + cN (p'_parent - p'), +-aN)
  *                                                  a piece riding on another follows it while the parent moves
  *
+ * A piece of a construction (stop) holds square: once upright it bears on its neighbours, so it never passes upright
+ * but knocks back off it as a card does off the page, and quivers just short of it.
+ *
  * The same model drives every pop-up in the game: island props (Object3D hinges, fold-group.ts), the wave cards
  * (instanced, wave-field.ts) and the ship's masts.
  */
@@ -90,6 +93,8 @@ export class Flap {
   pendingTarget = -1;
   /** The flap this one rides on (NESTED), stepped before it in every fixed step; null for a free card. */
   parent: Flap | null = null;
+  /** A piece of a construction: upright is a stop it knocks back off, never passes (it would cut its neighbours). */
+  stop = false;
 
   constructor(readonly k: FlapConstants) {}
 
@@ -188,6 +193,10 @@ export class Flap {
     } else if (this.m < 0) {
       this.m = 0;
       if (this.v < 0) this.v = 0;
+    } else if (this.stop && this.m > 1) {
+      // square: the piece bears on its neighbours and knocks back off upright
+      this.m = 1;
+      if (this.v > 0) this.v = -this.v * POPUP.restitution;
     }
     if (this.target === 1 && Math.abs(this.m - 1) < eps && Math.abs(this.v) < eps * 12) {
       this.m = 1;

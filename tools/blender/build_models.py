@@ -17,12 +17,13 @@ liftSign. The model root carries extras { model }.
 
 The printed faces come from the atlas (tools/art/pack-atlas.mjs -> assets-src/models/atlas.json +
 public/models/atlas.png); their gable measurements size the walls and roofs, so a roof sits exactly on its gable.
-Every piece is real card (THICK): printed face, back and a cut edge coloured like the print around it. A piece
+Every piece is real card (THICK): printed face, back and a cut edge in its print's tone in shadow (the face's
+`<art>:edge` swatch, as every card's side is). A piece
 printed with a cut-out shape (the chimney, the sign) is cut to the print's own outline, traced from its alpha
 (atlas.json outline), so its edge follows the drawing; the rest are cut to rectangles or to the print's measured
 spans (the fort's walls with battlements cut into them), and those are printed with the part of their face inside the
-print's ragged die-cut rim (print_inside, read from the atlas's alpha) stretched over them, so no cut edge stands in
-the air beside the print.
+print's ragged die-cut rim and its printed cut line (print_inside, read from the atlas's alpha and the faces' line)
+stretched over them, so no cut edge stands in the air beside the print and no cut line shows along a fold or a corner.
 
 Geometry is written in the game's frame (Y up, the model's front facing +Z) and converted to Blender's Z-up on
 creation; the glTF exporter converts it back.
@@ -102,13 +103,15 @@ def print_inside(art, poly):
     """
     A convex card outline (poly, in face coordinates) moved in to lie on the face's print: every edge is moved in, each
     end as far as it needs, until the print covers it (a die-cut print's rim is ragged: torn stone, shingle tips, a
-    post's knob), and the corners are where the moved edges meet. The card keeps its own outline and is
+    post's knob) and past the dark cut line printed inside it (atlas.json line), and the corners are where the moved
+    edges meet. The card keeps its own outline and is
     printed with this one stretched over it, so its cut edge never stands in the air beside the print.
     """
     key = (art, tuple(poly))
     if key in _print_inside:
         return _print_inside[key]
     x0, y0, w, h = face(art)["rect"]
+    line = face(art)["line"]
     limit = round(min(w, h) * PRINT_INSET_MAX)
     depths = np.arange(limit) + 0.5
     n = len(poly)
@@ -130,7 +133,8 @@ def print_inside(art, poly):
         inside = (px >= 0) & (py >= 0) & (px < w) & (py < h)
         opaque = np.zeros(px.shape, dtype=bool)
         opaque[inside] = ATLAS_OPAQUE[SIZE - 1 - (y0 + py[inside]), x0 + px[inside]]
-        first = np.where(opaque.any(axis=1), opaque.argmax(axis=1), limit)
+        # (the print starts inside its cut line: the card's edges are folds and corners, where no cut line belongs)
+        first = np.where(opaque.any(axis=1), np.minimum(opaque.argmax(axis=1) + line, limit), limit)
         return s / e["len"], first
 
     def fit(e):
@@ -140,7 +144,7 @@ def print_inside(art, poly):
             return e["d"]
         d = np.arange(limit + 1)
         covered = (d[:, None, None] + (d[None, :, None] - d[:, None, None]) * ts >= need).sum(axis=2) >= PRINT_COVER * len(ts)
-        # (moving both ends the whole limit always covers it: the print starts within the limit, or nowhere)
+        # (moving both ends the whole limit always covers it: where the print starts is capped at the limit)
         total = np.where(covered, d[:, None] + d[None, :], 2 * limit + 1)
         d0, d1 = np.unravel_index(np.argmin(total), total.shape)
         # (an edge only ever moves in, so the fits settle)
@@ -268,18 +272,16 @@ class Model:
         for f in fronts:
             faces.append([base + i for i in reversed(f)])
             uvs.append([uv_of(art, *printed[i]) for i in reversed(f)] if back == "print" else [patch_uv(back)] * len(f))
-        # the cut edge is the card itself, coloured through: it takes the print's colour just inside the edge (never a
-        # pale rim around a dark roof); an outline traced from the print already runs just inside it
-        ca = sum(a for a, _ in printed) / n
-        cb = sum(b for _, b in printed) / n
-        inner = [uv_of(art, a, b) if traced and not prints else uv_of(art, a + (ca - a) * 0.04, b + (cb - b) * 0.04) for a, b in printed]
+        # the cut edge is the card's side, its shadowed side in the print's own tone (the face's `:edge` swatch,
+        # tools/art/pack-atlas.mjs), as every card's is
+        side = patch_uv(f"{art}:edge")
         start = 0
         for loop in loops:
             m = len(loop)
             for i in range(m):
                 p, q = start + i, start + (i + 1) % m
                 faces.append([q, p, base + p, base + q])
-                uvs.append([inner[q], inner[p], inner[p], inner[q]])
+                uvs.append([side] * 4)
             start += m
         piece = Piece(self, name, parent, frame, fold, delay, verts, uvs, faces, depth)
         self.pieces.append(piece)
@@ -346,28 +348,27 @@ class Model:
                 faces.append([back[c][r], back[c][r + 1], back[c + 1][r + 1], back[c + 1][r]])
                 uvs.append([uv_of(art, a00, b00), uv_of(art, a01, b01), uv_of(art, a11, b11), uv_of(art, a10, b10)])
 
-        def edge_uv(a, b):
-            return uv_of(art, 0.5 + (a - 0.5) * 0.96, b * 0.96)
-
-        # cut edges: the top run, both ends, the foot
+        # cut edges (the top run, both ends, the foot): the card's side, in the face's side colour (pack-atlas.mjs), as
+        # every card's is
+        side = patch_uv(f"{art}:edge")
         for c in range(cols):
-            ia, aa, ba = grid[c][rows]
-            ib, ab, bb = grid[c + 1][rows]
+            ia = grid[c][rows][0]
+            ib = grid[c + 1][rows][0]
             faces.append([ib, ia, back[c][rows], back[c + 1][rows]])
-            uvs.append([edge_uv(ab, bb), edge_uv(aa, ba), edge_uv(aa, ba), edge_uv(ab, bb)])
-            ia, aa, ba = grid[c][0]
-            ib, ab, bb = grid[c + 1][0]
+            uvs.append([side] * 4)
+            ia = grid[c][0][0]
+            ib = grid[c + 1][0][0]
             faces.append([ia, ib, back[c + 1][0], back[c][0]])
-            uvs.append([edge_uv(aa, ba), edge_uv(ab, bb), edge_uv(ab, bb), edge_uv(aa, ba)])
+            uvs.append([side] * 4)
         for r in range(rows):
-            ia, aa, ba = grid[0][r]
-            ib, ab, bb = grid[0][r + 1]
+            ia = grid[0][r][0]
+            ib = grid[0][r + 1][0]
             faces.append([ib, ia, back[0][r], back[0][r + 1]])
-            uvs.append([edge_uv(ab, bb), edge_uv(aa, ba), edge_uv(aa, ba), edge_uv(ab, bb)])
-            ia, aa, ba = grid[cols][r]
-            ib, ab, bb = grid[cols][r + 1]
+            uvs.append([side] * 4)
+            ia = grid[cols][r][0]
+            ib = grid[cols][r + 1][0]
             faces.append([ia, ib, back[cols][r + 1], back[cols][r]])
-            uvs.append([edge_uv(aa, ba), edge_uv(ab, bb), edge_uv(ab, bb), edge_uv(aa, ba)])
+            uvs.append([side] * 4)
 
         h0 = (a0 + a1) / 2
         Y = V(0, 1, 0)
@@ -454,12 +455,13 @@ def gable_house(name, W, front, side, roof, depth_scale=1.0, chimney=None, sign=
         return [(g["wallL"], 0), (g["wallR"], 0), (g["wallR"], g["eave"]), ((g["wallL"] + g["wallR"]) / 2, g["apex"]), (g["wallL"], g["eave"])]
 
     up = V(0, face_h, 0)
-    # front: stands on its bottom edge, lies flat into the house
+    # front: stands on its bottom edge, lies flat into the house; it starts after the back, so its side walls and roof
+    # close onto a back that already stands (rising later, the back swept through their ends and under the eaves)
     fr = m.card("front", None, front, rect_corners(V(left, 0, D / 2), V(face_w, 0, 0), up), gable_poly(),
-                (V(0, 0, D / 2), V(1, 0, 0)), V(0, 0, -1), 0.0)
+                (V(0, 0, D / 2), V(1, 0, 0)), V(0, 0, -1), 0.15)
     # back: the same gable seen from behind (mirrored print), lies flat away from the house
     bk = m.card("back", None, back or front, rect_corners(V(-left, 0, -D / 2), V(-face_w, 0, 0), up), gable_poly(),
-                (V(0, 0, -D / 2), V(1, 0, 0)), V(0, 0, -1), 0.15)
+                (V(0, 0, -D / 2), V(1, 0, 0)), V(0, 0, -1), 0.0)
     # side walls: hinged on the front's vertical edges, folded flat onto the front
     # (the side walls stop just inside the gables' card thickness: no two faces share a plane at the corners)
     gap = THICK + 0.003

@@ -310,9 +310,10 @@ function rig(proto: Prototype, paper: THREE.Material, x: number, z: number): { m
   bones.forEach((b, i) => {
     if (i === 0) return;
     const f = proto.folds[i];
-    // (a piece rides on the piece it is hinged to: it follows it as it opens: NESTED flaps)
+    // (a piece rides on the piece it is hinged to: it follows it as it opens: NESTED flaps; and a construction holds
+    // square: no piece swings past upright into the pieces it meets)
     const parent = b.parent !== rootBone ? (b.parent ?? undefined) : undefined;
-    fold.add(b, { foldAngle: f.foldAngle, delay: f.delay, size: f.size, seed: i * 0.618034 + x * 0.37 + z * 0.73, lift: proto.lifts[i], stack: proto.stacks[i] ?? undefined, parent });
+    fold.add(b, { foldAngle: f.foldAngle, delay: f.delay, size: f.size, seed: i * 0.618034 + x * 0.37 + z * 0.73, lift: proto.lifts[i], stack: proto.stacks[i] ?? undefined, parent, stop: true });
   });
   return { mesh, fold };
 }

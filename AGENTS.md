@@ -131,8 +131,7 @@ The game must hold 60 frames a second. In what runs every frame:
 
 - **Every generated asset can be made again from its sources.** The art comes from its prompt and sheet in
   `assets-src/` through `tools/art/`; the models and ships from the Blender scripts (docs/art-pipeline.md). A step
-  done by hand (a card cropped with `crop-card.mjs`) is written down there. A generated file is never edited by hand
-  without that.
+  done by hand is written down there. A generated file is never edited by hand without that.
 
 ## Decisions already made
 

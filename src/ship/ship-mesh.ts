@@ -4,7 +4,8 @@
  *
  * The glb's parts are named by material: tiling printed wood (lower, wale, upper, inner, deck: their UVs are in world
  * units, the textures repeat), printed details (gallery, windows, cabin-door, gunport, scroll, crest, grating, the
- * ship's own figurehead, painted eyes: UVs 0..1) and plain coloured paper. Parts are merged into one mesh per material;
+ * ship's own figurehead, painted eyes: UVs 0..1, each with its cut edge as a part of its own, `<detail>-edge`, in the
+ * card's side colour) and plain coloured paper. Parts are merged into one mesh per material;
  * the wheel stays its own group so the ship can turn it with the rudder. Every material is the paper material (fibre,
  * relief, card edge).
  */
@@ -13,6 +14,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { activeShip } from '../config/ships';
 import { createPaperMaterial } from '../render/paper-material';
+import { edgeColour } from '../popup/card';
 import { addGlowMap } from '../render/glow';
 
 let scene: THREE.Object3D | null = null;
@@ -63,7 +65,11 @@ function materials(): Record<string, THREE.Material> {
     // a wreck's weed and slime
     weed: plain('#5a7356'),
   };
-  for (const d of DETAILS) out[d] = detail(d);
+  for (const d of DETAILS) {
+    out[d] = detail(d);
+    // its cut edge: the card's side, the print's own tone in shadow (as every card's is)
+    out[`${d}-edge`] = plain(`#${edgeColour(textures.get(d)!).getHexString(THREE.SRGBColorSpace)}`);
+  }
   // the lit stern windows glow at night, in the colour of her light
   // (the mask is an sRGB canvas: the light's sRGB components)
   const light = new THREE.Color(type.hull.windowLight ?? CANDLELIGHT).getRGB({ r: 0, g: 0, b: 0 }, THREE.SRGBColorSpace);

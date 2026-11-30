@@ -2,7 +2,8 @@
  * Spring tunables for the pop-up flaps (src/popup/spring.ts).
  *
  * Target feel: a flap snaps up in ~0.25 s, whips 8-15 % past upright, then the card quivers 2-3 times
- * (4-7 Hz) before it is dead still at ~0.6-1.1 s. Folding down is softer and ends in a tiny slap-bounce on
+ * (4-7 Hz) before it is dead still at ~0.6-1.1 s (a construction's pieces hold square instead: they knock back off
+ * upright and quiver just short of it, spring.ts). Folding down is softer and ends in a tiny slap-bounce on
  * the page. Large flaps are a little slower than small ones; neighbours never move in lockstep.
  */
 export const POPUP = {
@@ -46,7 +47,7 @@ export const POPUP = {
   /** Deterministic +- variation of the frequency per flap. */
   jitter: 0.03,
 
-  /** Page stop on fold-down. */
+  /** Page stop on fold-down (and a construction's square stop at upright, popup/spring.ts). */
   restitution: 0.25,
   minBounceSpeed: 0.5,
 

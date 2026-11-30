@@ -6,19 +6,24 @@ How the printed cards, the Blender-built buildings, mountains, ships and captain
 ## The cards
 
 Every sprite starts as a sheet of die-cut paper cards generated in Google Flow (Nano Banana Pro), saved in
-`assets-src/flow`, and is cut out into `public/art`. Every sheet is kept at Flow's 2K download (2752 x 1536). Flow
-makes the 2K by re-rendering the image with the references it was generated with, and on some sheets that painted
-the style's reference scene into the key background (asking again returns the same file); those (05, 07-jibs, 08,
-14-mangrove, 15, 22, 37, 40, 41, 42, 43, 44 and 49) were remade from their own 1K: the 1K uploaded to Flow as the only
-reference of a Nano Banana Pro prompt to reproduce it unchanged, and that copy's 2K downloaded, checked against the 1K
-(a mean difference of a few levels, the cards in place) and retried until clean. The sheets share one look: printed layered paper collage with
-lit-side lips and bold ornaments on plants, cloth, wood and buildings (stone, water and animals stay plain), a thin dark
-cut line with a pale highlight on its lit side, never felt, stitching or an even cream sticker rim. A prompt is its
-sheet's subject (`assets-src/prompts/NN-*.txt`) followed by the shared style (`assets-src/prompts/style.txt`, with KEY
-set to the sheet's key colour: magenta `#FF00FF`, green `#00FF00` where a piece is pink or purple, blue `#0000FF` where
-it is both pink and green: the lily pads, 49, drawn seen from above as they lie on the water), generated with two
-reference images attached: `assets-src/flow/00-style-sheets.jpg` (finished sheets of this set) and `00-style-oasis.jpg`
-(a reference frame of the style).
+`assets-src/flow`, and is cut out into `public/art`; so are, in the same look, the printed faces of the Blender-built
+models (sheets 19-21, cut to `assets-src/models/faces`), the ship's wood, details and figureheads (31, 32, 35, to
+`public/models/tex`) and the terrain swatches (33, to `assets-src/models/swatches`). Every sheet is kept at Flow's 2K
+download (2752 x 1536). Flow makes the 2K by re-rendering the image with the references it was generated with, and on
+some sheets that painted the style's reference scene into the key background (asking again returns the same file); those
+(05, 07-jibs, 08, 14-mangrove, 15, 20, 21, 22, 37, 40, 41, 42, 43, 44 and 49) were remade from their own 1K: the 1K
+uploaded to Flow as the only reference of a Nano Banana Pro prompt to reproduce it unchanged, and that copy's 2K
+downloaded, checked against the 1K (a mean difference of a few levels, the cards in place) and retried until clean. The
+sheets share one look: printed layered paper collage with lit-side lips and bold ornaments on plants, cloth, wood and
+buildings (stone, water and animals stay plain), a thin dark cut line with a pale highlight on its lit side, never felt,
+stitching or an even cream sticker rim. A prompt is its sheet's subject (`assets-src/prompts/NN-*.txt`) followed by the
+shared style (`assets-src/prompts/style.txt`, with KEY set to the sheet's key colour: magenta `#FF00FF`, green `#00FF00`
+where a piece is pink or purple, blue `#0000FF` where it is both pink and green: the lily pads, 49, drawn seen from
+above as they lie on the water), generated with two reference images attached: `assets-src/flow/00-style-sheets.jpg`
+(finished sheets of this set) and `00-style-oasis.jpg` (a reference frame of the style). A parts sheet for a model names
+each face's exact shape (a perfect symmetric house pentagon, a rectangle twice as wide as tall) and asks it printed
+right up to its cut, with no wide outline or pale band round it (the faces came back framed like stickers without it);
+the wood and terrain swatches ask their texture to run off all four edges, with a wide gap between the cards.
 
 The waves came out with olive and green-teal layers (the style's palette names olive and sage), so three were redone
 one per sheet, blue only: the low swell (`06-waves-swell`) with the blue waves as its first reference, the big curl and
@@ -28,14 +33,13 @@ to repaint it in". Only the small wave still comes from `06-waves`.
 
 ```bash
 npm run art:cut                                   # cut every sheet of tools/art/sprite-sheets.json into public/art
-node tools/art/crop-card.mjs <sheet> <out> <x0> <y0> <x1> <y1>   # crop by hand a card the cutter cannot separate
 node tools/art/audit-pages.mjs                    # large pages of every sprite on a dark ground (assets-src/audit)
 node tools/art/audit-sprites.mjs                  # one contact sheet of them all (assets-src/audit-contact.png)
 ```
 
 Each sheet entry names its cards in reading order (`null` for a piece the game does not use); the cutter's header
 comment describes its options (the key colour, `tears` for torn cloth, `merge` for pieces of one item cut apart by a
-narrow gap, the white sheets' `clean: open` and `keepPale`, a sheet's own `out` folder). A tall piece spanning both
+narrow gap, a sheet's own `out` folder): every sheet is keyed. A tall piece spanning both
 rows makes its sheet read as one row, left to right. The audit pages are generated and not kept in git.
 
 A sprite that stands on the land is used by its sheet in `src/config/flora.ts`: its height range, its stock, how it
@@ -67,17 +71,19 @@ node tools/art/pack-atlas.mjs                                # pack them into pu
 ```
 
 The script (`tools/blender/build_models.py`) assembles each model from hinged card pieces (front wall, side walls
-swinging out of it, roof planes folding over from the walls, chimney, sign, belfry and spire, battlements, lantern
-room...) and writes `public/models/models.glb`: every piece is a node on its fold line with glTF extras `{ hinge,
-foldAngle, delay }` (a start of its own only for a piece standing on the page: one hinged on another starts with it,
-one construction, one start). Every piece is card 0.016 thick, the half cards of a slotted cross 40 % of that; a
-piece printed with a cut-out shape (the chimney, the tavern sign) is cut to its print's outline,
-traced from its alpha by `pack-atlas.mjs` (`tools/art/outline.mjs`), so its cut edge follows the drawing; a piece cut
-to a straight convex outline (a wall, a gable, a roof, a spire) keeps it and is printed with the part of its face inside
-the print's ragged die-cut rim (`print_inside`, read from the atlas's alpha) stretched over it, so its cut edge never
-stands in the air (the fort's battlements are cut clean into its walls' tops, the print's own torn ones left off). In
-the game (`src/world/models.ts`) each building becomes one skinned mesh (one draw call) whose bones unfold through
-the same paper springs as every card; the atlas is drawn with the paper material, and its printed windows light up at night.
+swinging out of it, roof planes folding over from the walls; a gabled house's back wall stands first, so they close onto
+it; chimney, sign, belfry and spire, battlements, lantern room...) and writes `public/models/models.glb`: every piece is
+a node on its fold line with glTF extras `{ hinge, foldAngle, delay }` (a start of its own only for a piece standing on
+the page: one hinged on another starts with it, one construction, one start). Every piece is card 0.016 thick, the half
+cards of a slotted cross 40 % of that; a piece printed with a cut-out shape (the chimney, the tavern sign) is cut to its
+print's outline, traced from its alpha by `pack-atlas.mjs` (`tools/art/outline.mjs`), so its cut edge follows the
+drawing; a piece cut to a straight convex outline (a wall, a gable, a roof, a spire) keeps it and is printed with the
+part of its face inside the print's ragged die-cut rim and inside the dark cut line every generated print carries
+(`print_inside`, read from the atlas's alpha and its faces' `line`) stretched over it, so its cut edge never stands in
+the air and no cut line shows along its folds and corners, where the walls meet (the fort's battlements are cut clean
+into its walls' tops, the print's own torn ones left off). In the game (`src/world/models.ts`) each building becomes one
+skinned mesh (one draw call) whose bones unfold through the same paper springs as every card; the atlas is drawn with
+the paper material, and its printed windows light up at night.
 
 ## The ship's hull (Blender)
 
@@ -87,8 +93,9 @@ bash tools/ship/build-ships.sh                              # export shapes, tra
 ```
 
 The wood and the details go to `public/models/tex`, loaded by the game; the terrain swatches (sheet 33) only feed
-`paint-domes.mjs`, so they go to `assets-src/models/swatches` and stay out of the build. The snow swatch is cropped
-by hand (`crop-card.mjs`, its slot in the sheet is `null`).
+`paint-domes.mjs`, so they go to `assets-src/models/swatches` and stay out of the build. The wood swatches tile, so they
+are trimmed of their printed cut line as they are cut (`"trim"` in `ship-sheets.json`, deep enough for the line's shadow
+side); the terrain swatches are only ever read from well inside their edge.
 
 Every ship has her own structure (`HullSpec` in `src/config/ships.ts`): which decks and castles she has (poop,
 quarterdeck, forecastle) and how high, her plan, sweep and tumblehome, her gun decks, wood and carvings. The shape
@@ -98,8 +105,9 @@ decks, cabin fronts with doors and windows at every break, balustrades along the
 galleries, crest, beakhead and figurehead, guns run out of every port, chainwales, anchors, rudder, fittings, wheel. Her
 printed details (gun ports, galleries, windows, doors, crest, scroll, grating, eyes, figurehead) are glued-on layers
 0.004 thick, cut to their prints' outlines (`tools/ship/trace-details.mjs`). The
-gun port's print had a cannon painted in it, over the 3D barrel run out of the port: it was painted out by hand once
-(its slot in the sheet is `null` in `ship-sheets.json`, so cutting the sheets again keeps the empty port). The ghost
+gun port is printed empty, its lid propped open over a dark opening, as its prompt asks: the 3D barrel runs out of it.
+A detail's cut edge is its card's side in the print's own tone in shadow, as every card's is (a part of its own,
+`<detail>-edge`, that `src/ship/ship-mesh.ts` prints in that colour). The ghost
 ship (`broken` in her spec) is a whole wreck, not a broken model: her rails run smooth but for three breaches torn
 through with splintered ends, weed hangs over the rails in clumps and loops along her side, holes are torn in her upper
 works; her fittings are drowned grey and her windows light green (`fittings`, `windowLight`, `detailTint`).

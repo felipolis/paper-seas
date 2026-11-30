@@ -41,9 +41,8 @@ docs/                these pages and the screenshots
 AGENTS.md            the rules every change follows (CLAUDE.md loads them for Claude Code)
 .claude/agents/      the quality reviewer every change goes through before it is called done
 assets-src/          generated art sources (Flow prompts and sheets) and audit pages
-tools/art/           sheet cutter (cut-sprites: keys the game's sprites out of their flat key colour; peels the margin
-                     of the models' and the ship's printed faces) and its configs (sprite-sheets, model-sheets,
-                     ship-sheets .json); crop-card (a card cropped by hand), paint-domes (the mountains' faces),
+tools/art/           sheet cutter (cut-sprites: keys every sheet's cards out of its flat key colour) and its configs
+                     (sprite-sheets, model-sheets, ship-sheets .json), paint-domes (the mountains' faces),
                      pack-atlas (the models' atlas), outline (a print's traced cut outline) and audits (audit-sprites:
                      contact sheet; audit-pages: large pages)
 public/art/          cut sprites + manifest (loaded at startup)
@@ -76,14 +75,17 @@ What the world does and how, every size measured against the captain:
   leans up to 2.5 degrees once it stands, and lies exactly flat when folded. A building opens as one (every piece of one
   construction shares its start): only a piece standing on the page starts on its own, and a piece that rides on another
   (a wall on the front, a roof on its wall) is pulled up by it as it opens, 0.02 s behind it (popup/spring.ts NESTED),
-  so the planes of one construction never scissor. It takes its place in its cell's order by its height
-  (world/terrain.ts): after the ground cover and before the trees, and folds in the reverse order. Folded flat, no two
-  pieces lie over each other closer than 0.001 (config/popup.ts flatStep), so no face flickers between two: the cards
-  step up from those they cover (world/card-field.ts), and the pieces of a building that would meet (its two walls, its
-  two roof slopes) are moved apart once per model, measured on its faces folded flat (world/models.ts separateFlat).
-  Folded flat, every piece (cards, buildings, mountains, piers and bridges alike) fades with its distance from the
-  captain or the ship into a pencil plan of the unpainted book: full colour within 6.8, beyond 9.6 a pale cream wash
-  keeping a quarter of its colour, pencil outlines and a little hatching (render/paper-material.ts).
+  so the planes of one construction never scissor, and holds square: once upright, no piece of it swings past upright
+  into the pieces it meets, but knocks back off it and quivers just short of it (popup/spring.ts `stop`; a free card
+  whips past). A gabled house's back stands first, so its side walls and roof close onto it. It takes its place in its
+  cell's order by its height (world/terrain.ts): after the ground cover and before the trees, and folds in the reverse
+  order. Folded flat, no two pieces lie over each other closer than 0.001 (config/popup.ts flatStep), so no face
+  flickers between two: the cards step up from those they cover (world/card-field.ts), and the pieces of a building that
+  would meet (its two walls, its two roof slopes) are moved apart once per model, measured on its faces folded flat
+  (world/models.ts separateFlat). Folded flat, every piece (cards, buildings, mountains, piers and bridges alike) fades
+  with its distance from the captain or the ship into a pencil plan of the unpainted book: full colour within 6.8,
+  beyond 9.6 a pale cream wash keeping a quarter of its colour, pencil outlines and a little hatching
+  (render/paper-material.ts).
 - **Never a blank back**: cards and model pieces are printed on both faces, so whatever way they fold, a print lies up.
 - **The art** (`assets-src/prompts`, `tools/art/cut-sprites.mjs`): every sprite is a printed layered paper collage in a
   warm palette, its layers with pale lips on their lit side, bold ornaments (chevrons, zigzags, dots, scallops) on
@@ -253,8 +255,9 @@ the sea. It prints each issue with its position and exits 1 if any.
 
 `node tools/qa/crew-clips.mjs` poses every captain standing, walking, turning and at the helm and lists any two of
 their cards that cut into each other; `node tools/qa/model-clips.mjs [model...]` does the same for every Blender-built
-model while it unfolds and once it stands (pieces that pass through each other in the first moments of the pop-up,
-and the slotted joints of posts, chimneys and crossed ridges at rest).
+model while it unfolds (pieces that pass through each other, mostly in the first moments of the pop-up, while they
+still lie nearly flat); pieces that cross in the standing model are slotted by design (posts through a deck, a chimney
+through a roof, the two cards of a V) and are listed apart, never counted.
 
 Nothing that moves draws on Math.random: sea life, smoke, the weather and the captain's idle breath each draw from a
 seeded stream of the voyage (core/rng.ts `stream`), so the same seed and the same input give the same frames. The

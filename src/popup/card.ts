@@ -8,6 +8,7 @@
  */
 import * as THREE from 'three';
 import type { CardArt } from '../art/card-painter';
+import { EDGE_SHADE, PRINT_MEAN, edgeTone, printMean } from '../art/card-edge';
 import { CARD_WALL_ATTRIBUTE, createPaperMaterial } from '../render/paper-material';
 import { contoursFromGrid, outlinesWithHoles } from '../core/contours';
 import { simplify, type Pt } from '../core/polyline';
@@ -38,40 +39,27 @@ export function materialFor(art: CardArt): THREE.MeshLambertMaterial {
  */
 const FOOT_SHADE = 0.88;
 const FOOT_RAMP = 0.065;
-/**
- * The card's side (its stock's thickness), the card's shadowed side: the print's own tone (its mean colour) scaled to
- * this brightness (sRGB luma, 0..1), and never brighter than `most` of the print's own, so a dark print's side is
- * still darker than its face.
- */
-const EDGE_SHADE = { luma: 0.39, most: 0.8 };
-
 const edgeTones = new WeakMap<object, THREE.Color>();
 
-/** The colour of a print's side: the mean of its art, shaded as EDGE_SHADE says. Cached per image. */
-function edgeColour(texture: THREE.Texture): THREE.Color {
+/**
+ * The colour of a print's side: the mean of its art, shaded as EDGE_SHADE says (art/card-edge.ts). Cached per image.
+ * The ship's printed details take theirs too (ship/ship-mesh.ts).
+ */
+export function edgeColour(texture: THREE.Texture): THREE.Color {
   const image = texture.image as (CanvasImageSource & { width: number; height: number }) | undefined;
   const fallback = new THREE.Color('#4a4a3a');
   if (!image || !image.width) return fallback;
   const known = edgeTones.get(image);
   if (known) return known;
-  const s = Math.min(1, 64 / Math.max(image.width, image.height));
+  const s = Math.min(1, PRINT_MEAN.size / Math.max(image.width, image.height));
   const c = document.createElement('canvas');
   c.width = Math.max(1, Math.round(image.width * s));
   c.height = Math.max(1, Math.round(image.height * s));
   const ctx = c.getContext('2d', { willReadFrequently: true })!;
   ctx.drawImage(image, 0, 0, c.width, c.height);
-  const d = ctx.getImageData(0, 0, c.width, c.height).data;
-  let r = 0, g = 0, b = 0, n = 0;
-  for (let i = 0; i < d.length; i += 4) {
-    if (d[i + 3] < 200) continue;
-    r += d[i]; g += d[i + 1]; b += d[i + 2]; n++;
-  }
-  if (!n) return fallback;
-  // (mixed in sRGB, as hex colours are)
-  const mean = [r / n / 255, g / n / 255, b / n / 255];
-  const luma = 0.2126 * mean[0] + 0.7152 * mean[1] + 0.0722 * mean[2];
-  const shade = Math.min(EDGE_SHADE.most, EDGE_SHADE.luma / luma);
-  const side = mean.map((v) => v * shade);
+  const mean = printMean(ctx.getImageData(0, 0, c.width, c.height).data, PRINT_MEAN.opaque);
+  if (!mean) return fallback;
+  const side = edgeTone(mean, EDGE_SHADE);
   const tone = new THREE.Color().setRGB(side[0], side[1], side[2], THREE.SRGBColorSpace);
   edgeTones.set(image, tone);
   return tone;

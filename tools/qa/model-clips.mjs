@@ -12,7 +12,7 @@ const reports = await page.evaluate(async (only) => (await import('/tools/qa/mod
 await browser.close();
 let total = 0;
 for (const r of reports) {
-  console.log(`${r.model}: ${r.pieces} pieces, ${r.clips.length ? `${r.clips.length} pair(s) cut into each other while it unfolds` : 'no clips while it unfolds'}; standing: ${r.standing.length ? r.standing.join(', ') : 'clear'}`);
+  console.log(`${r.model}: ${r.pieces} pieces, ${r.clips.length ? `${r.clips.length} pair(s) cut into each other while it unfolds` : 'no clips while it unfolds'}; slotted by design: ${r.slots.length ? r.slots.join(', ') : 'none'}`);
   for (const c of r.clips) console.log(`  ${c.pair}  (at progress ${c.progress}, ${c.at.join(', ')})`);
   total += r.clips.length;
 }

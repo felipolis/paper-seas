@@ -1,15 +1,7 @@
 {
   "source": "assets-src/flow",
   "out": "public/models/tex",
-  "keepPale": [
-    "gallery",
-    "windows",
-    "cabin-door",
-    "grating",
-    "deck",
-    "figurehead-maiden",
-    "eye"
-  ],
+  "key": "#ff00ff",
   "sheets": [
     {
       "file": "31-ship-planks.png",
@@ -22,7 +14,8 @@
         "deck",
         "strake-ochre",
         "strake-crimson"
-      ]
+      ],
+      "trim": 22
     },
     {
       "file": "32-ship-details.png",
@@ -30,7 +23,7 @@
         "gallery",
         "windows",
         "cabin-door",
-        null,
+        "gunport",
         "scroll",
         "grating",
         "figurehead",
@@ -52,6 +45,7 @@
       "names": [
         "rock",
         "grass",
+        "snow",
         "lava",
         "canopy",
         null,

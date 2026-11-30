@@ -30,8 +30,8 @@ HullSpec), so the game's decks, masts and rigging stand exactly on this hull. Th
 Materials are named for the game (src/ship/ship-mesh.ts): tiling printed wood (lower, wale, upper, inner, deck) has
 its UVs in world units; printed details (gallery, windows, cabin-door, gunport, scroll, crest, grating, her figurehead,
 eye) span 0..1, cut to their texture's aspect and to its drawing (assets-src/models/ship-details.json, traced by
-tools/ship/trace-details.mjs), a glued-on layer thick; the rest is plain coloured paper (rail, dark, wood, gold, iron,
-rope, weed).
+tools/ship/trace-details.mjs), a glued-on layer thick, their cut edges a part of their own (`<detail>-edge`) the game
+colours as the card's side; the rest is plain coloured paper (rail, dark, wood, gold, iron, rope, weed).
 Game frame: y up, forward -z, starboard +x (converted to Blender's z-up on creation).
 """
 import json
@@ -209,13 +209,15 @@ def detail(mat, centre, right, up, w, h, out, depth=LAYER):
             tri.reverse()
         m.poly([front[i] for i in tri], [ab[i] for i in tri])
         m.poly([back[i] for i in reversed(tri)], [ab[i] for i in reversed(tri)])
-    # the cut edge, coloured through (the outline runs just inside the print)
+    # the cut edge: the card's side, a part of its own (`<detail>-edge`) the game prints in the detail's side colour,
+    # the print's own tone in shadow, as every card's is (src/popup/card.ts edgeColour)
+    edge = part(f"{mat}-edge")
     start = 0
     for loop in loops:
         k = len(loop)
         for i in range(k):
             p, q = start + i, start + (i + 1) % k
-            m.poly([front[q], front[p], back[p], back[q]], [ab[q], ab[p], ab[p], ab[q]])
+            edge.poly([front[q], front[p], back[p], back[q]])
         start += k
 
 
