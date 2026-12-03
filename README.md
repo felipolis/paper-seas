@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/media/hero.jpg" alt="A paper galleon off a sandy shore by a pier, a striped lighthouse, a chapel, a cottage and a pine wood, waves of cut paper on a blue sea" width="100%">
+  <img src="docs/media/hero.jpg" alt="A paper galleon moored by two piers below a striped lighthouse, a village of timbered cottages and a barn in a pine wood" width="100%">
 </p>
 
 The whole world is a pop-up book. Islands, villages, forests and the waves themselves fold up out of the page as your
@@ -32,7 +32,7 @@ and watch the lanterns come on in the windows when night falls.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/media/market.jpg" alt="The captain at a crossroads in a village of timbered cottages, a windmill and a market stall, the ship moored by the shore"></td>
+    <td width="50%"><img src="docs/media/market.jpg" alt="The captain at a crossroads in a village of timbered cottages, a barn and a market stall, the ship moored by the shore"></td>
     <td width="50%"><img src="docs/media/pine-stream.jpg" alt="A river winding through a pine wood under a wooden footbridge, ducks on the water and rabbits among the trees"></td>
   </tr>
   <tr>
